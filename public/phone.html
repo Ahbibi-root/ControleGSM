@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060a13">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Contrôle GSM — الهاتف</title>
+  <meta name="description" content="اربط هاتفك بحاسوبك على نفس شبكة الواي فاي لبث الكاميرا والصوت، وإرسال الصور، ومسح المستندات ضوئيًا.">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/phone.css">
+  <script type="module" src="/js/phone.js"></script>
+</head>
+<body class="phone-body">
+  <div class="phone-app" id="phoneApp">
+
+    <!-- ============================== LOADING ============================== -->
+    <section class="screen screen-center" id="viewLoading">
+      <div class="loading-mark">
+        <span class="spinner big"></span>
+      </div>
+      <h1 class="screen-title">Contrôle GSM</h1>
+      <p class="screen-text">جارٍ تجهيز الصفحة...</p>
+    </section>
+
+    <!-- ============================== PAIRING ============================== -->
+    <section class="screen screen-center hidden" id="viewPair">
+      <div class="pair-hero">
+        <div class="pair-logo" aria-hidden="true"><span data-icon="smartphone"></span></div>
+        <h1 class="screen-title">ربط الهاتف بالحاسوب</h1>
+        <p class="screen-text">أدخل الرمز المكوّن من 6 أرقام الظاهر على شاشة الحاسوب (في لوحة <b>«ربط هاتف جديد»</b>).</p>
+      </div>
+
+      <form class="pair-form card" id="pairForm" autocomplete="off" novalidate>
+        <label class="field-label" for="pairCodeInput">رمز الربط</label>
+        <input
+          class="code-input dir-ltr"
+          id="pairCodeInput"
+          name="code"
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          maxlength="6"
+          placeholder="000000"
+          aria-describedby="pairError"
+          autocapitalize="off"
+          autocomplete="one-time-code"
+          spellcheck="false"
+        >
+        <p class="form-error hidden" id="pairError" role="alert"></p>
+        <button class="btn btn-primary btn-lg btn-block" id="pairSubmit" type="submit">
+          <span data-icon="link"></span>
+          <span id="pairSubmitLabel">ربط الهاتف</span>
+        </button>
+        <p class="pair-note" id="pairNote">
+          <span data-icon="info"></span>
+          <span>الرمز يُجدَّد تلقائيًا كل 10 دقائق. إن انتهت صلاحيته اطلب رمزًا جديدًا من الحاسوب.</span>
+        </p>
+      </form>
+
+      <div class="pair-connect card hidden" id="pairConnectBox">
+        <span class="spinner"></span>
+        <div>
+          <b id="pairConnectTitle">جارٍ الربط بالحاسوب...</b>
+          <p id="pairConnectText">يتم الآن التحقق من الرمز وإنشاء اتصال مباشر داخل شبكتك المحلية.</p>
+        </div>
+      </div>
+
+      <p class="screen-foot">افتح هذه الصفحة من رابط QR الظاهر على الحاسوب. يجب أن يكون الهاتف والحاسوب على نفس شبكة الواي فاي.</p>
+    </section>
+
+    <!-- ============================== UNPAIRED ============================== -->
+    <section class="screen screen-center hidden" id="viewUnpaired">
+      <div class="unpair-icon" aria-hidden="true"><span data-icon="wifi-off"></span></div>
+      <h1 class="screen-title" id="unpairTitle">تم إلغاء ربط هذا الهاتف</h1>
+      <p class="screen-text" id="unpairText">لم يعد هذا الهاتف مرتبطًا بالحاسوب. لاستعماله من جديد امسح رمز QR الظاهر على شاشة الحاسوب من كاميرا هاتفك.</p>
+      <button class="btn btn-primary btn-lg btn-block" id="unpairReload" type="button">
+        <span data-icon="refresh"></span>
+        <span>إعادة المحاولة / إدخال رمز جديد</span>
+      </button>
+    </section>
+
+    <!-- ================================ APP ================================ -->
+    <section class="view-app hidden" id="viewApp">
+      <header class="phone-header">
+        <div class="phone-brand">
+          <span class="phone-logo" aria-hidden="true"><span data-icon="smartphone"></span></span>
+          <div class="phone-brand-text">
+            <strong id="deviceNameLabel">هاتفي</strong>
+            <span class="pc-presence" id="pcPill"><span class="dot"></span><span id="pcPillText">جارٍ التحقق من الحاسوب...</span></span>
+          </div>
+        </div>
+        <div class="phone-header-side">
+          <span class="pill phone-batt hidden" id="batteryPill" title="مستوى بطارية الهاتف">
+            <span data-icon="battery"></span>
+            <span class="dir-ltr" id="batteryText">—</span>
+          </span>
+          <span class="pill" id="wsPill"><span class="spinner small"></span> اتصال</span>
+          <button class="btn btn-icon btn-sm btn-ghost" id="btnUnpairLocal" type="button" title="فصل هذا الهاتف من هذه الصفحة" aria-label="فصل الهاتف">
+            <span data-icon="x"></span>
+          </button>
+        </div>
+      </header>
+
+      <main class="phone-main">
+        <!-- ------------------------------ CAMERA TAB ------------------------------ -->
+        <section class="phone-tab" id="tabCamera" role="tabpanel" aria-label="الكاميرا والبث">
+          <div class="cam-stage card" id="camStage">
+            <video id="localVideo" class="local-video" autoplay playsinline muted></video>
+
+            <div class="cam-off hidden" id="camOff">
+              <div class="cam-off-icon"><span data-icon="camera-off"></span></div>
+              <h2>الكاميرا متوقفة</h2>
+              <p>شغّل الكاميرا لبثّ الصورة مباشرة إلى الحاسوب. يمكنك أيضًا تشغيل الميكروفون وحده لبثّ الصوت.</p>
+              <button class="btn btn-primary btn-lg" id="btnCamEnable" type="button">
+                <span data-icon="camera"></span>
+                <span>تشغيل الكاميرا</span>
+              </button>
+            </div>
+
+            <div class="cam-loading hidden" id="camLoading">
+              <span class="spinner big"></span>
+              <p id="camLoadingText">جارٍ تشغيل الكاميرا...</p>
+            </div>
+
+            <div class="cam-top">
+              <span class="pill cam-live-pill hidden" id="camLivePill"><span class="dot live"></span> الكاميرا تعمل</span>
+              <span class="pill cam-mic-pill hidden" id="micLivePill"><span data-icon="mic"></span> الميكروفون يعمل</span>
+            </div>
+
+            <div class="cam-error hidden" id="camError">
+              <span data-icon="alert"></span>
+              <div>
+                <b id="camErrorTitle">تعذّر تشغيل الكاميرا</b>
+                <p id="camErrorText"></p>
+                <button class="btn btn-sm btn-secondary" id="btnCamRetry" type="button"><span data-icon="refresh"></span> إعادة المحاولة</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="quick-actions card">
+            <button class="action-btn" id="btnCamToggle" type="button" aria-pressed="false">
+              <span class="action-icon"><span data-icon="camera"></span></span>
+              <span class="action-label" id="camToggleLabel">تشغيل الكاميرا</span>
+            </button>
+            <button class="action-btn" id="btnMicToggle" type="button" aria-pressed="false">
+              <span class="action-icon"><span data-icon="mic"></span></span>
+              <span class="action-label" id="micToggleLabel">تشغيل الميكروفون</span>
+            </button>
+            <button class="action-btn" id="btnSwitchCam" type="button">
+              <span class="action-icon"><span data-icon="switch"></span></span>
+              <span class="action-label">تبديل الكاميرا</span>
+            </button>
+            <button class="action-btn" id="btnTorch" type="button" aria-pressed="false">
+              <span class="action-icon"><span data-icon="zap-off"></span></span>
+              <span class="action-label" id="torchLabel">الفلاش</span>
+            </button>
+          </div>
+
+          <div class="quality-card card">
+            <div class="quality-head">
+              <div>
+                <b>دقة بث الكاميرا</b>
+                <p>تُطبَّق عند تغييرها. الدقة الأعلى تستهلك بطارية وشبكة أكثر.</p>
+              </div>
+              <select class="select select-sm" id="qualitySelect" aria-label="دقة بث الكاميرا">
+                <option value="480p">480p</option>
+                <option value="720p">720p</option>
+                <option value="1080p" selected>1080p</option>
+                <option value="max">أقصى دقة</option>
+              </select>
+            </div>
+            <p class="hint-line"><span data-icon="info"></span><span>أبقِ هذه الصفحة مفتوحة والشاشة غير مقفلة أثناء البث. إذا أطفأت الشاشة سيتوقف البث مؤقتًا.</span></p>
+          </div>
+        </section>
+
+        <!-- ------------------------------ SCAN TAB ------------------------------ -->
+        <section class="phone-tab hidden" id="tabScan" role="tabpanel" aria-label="المسح الضوئي">
+          <div class="scan-stage card" id="scanStage">
+            <video id="scanVideo" class="local-video" autoplay playsinline muted></video>
+
+            <div class="scan-guide" id="scanGuide" aria-hidden="true">
+              <span class="guide-corner tl"></span>
+              <span class="guide-corner tr"></span>
+              <span class="guide-corner br"></span>
+              <span class="guide-corner bl"></span>
+            </div>
+
+            <div class="scan-off hidden" id="scanOff">
+              <div class="cam-off-icon"><span data-icon="scan"></span></div>
+              <h2>الماسح الضوئي جاهز</h2>
+              <p>شغّل الكاميرا الخلفية، وجّهها نحو المستند بحيث تظهر حوافه الأربعة داخل الإطار، ثم اضغط زر التصوير.</p>
+              <button class="btn btn-primary btn-lg" id="btnScanEnable" type="button">
+                <span data-icon="camera"></span>
+                <span>تشغيل كاميرا المسح</span>
+              </button>
+            </div>
+
+            <div class="cam-loading hidden" id="scanLoading">
+              <span class="spinner big"></span>
+              <p id="scanLoadingText">جارٍ تشغيل الكاميرا...</p>
+            </div>
+
+            <div class="scan-top">
+              <span class="pill pill-accent"><span data-icon="doc-scan"></span> مسح مستند</span>
+              <span class="pill hidden" id="scanHintPill">وجّه المستند داخل الإطار</span>
+            </div>
+
+            <div class="scan-error hidden" id="scanError">
+              <span data-icon="alert"></span>
+              <div>
+                <b id="scanErrorTitle">تعذّر تشغيل الكاميرا</b>
+                <p id="scanErrorText"></p>
+                <button class="btn btn-sm btn-secondary" id="btnScanRetry" type="button"><span data-icon="refresh"></span> إعادة المحاولة</button>
+              </div>
+            </div>
+
+            <div class="scan-controls">
+              <button class="scan-side-btn" id="btnScanTorch" type="button" aria-pressed="false" title="الفلاش" aria-label="تشغيل أو إطفاء الفلاش">
+                <span data-icon="zap-off"></span>
+              </button>
+              <button class="scan-shutter" id="btnCapture" type="button" aria-label="التقاط المستند">
+                <span class="shutter-ring"></span>
+              </button>
+              <button class="scan-side-btn" id="btnScanSwitch" type="button" title="تبديل الكاميرا" aria-label="تبديل الكاميرا">
+                <span data-icon="switch"></span>
+              </button>
+            </div>
+            <div class="scan-loading-overlay hidden" id="scanWorking">
+              <span class="spinner big"></span>
+              <p id="scanWorkingText">جارٍ معالجة الصورة...</p>
+            </div>
+          </div>
+
+          <div class="scan-session card">
+            <div class="session-head">
+              <div>
+                <b id="scanBatchTitle">جلسة مسح جديدة</b>
+                <p id="scanBatchInfo">الصفحات التي ترسلها الآن ستُجمع في جلسة واحدة على الحاسوب لتسهيل حفظها في ملف PDF واحد.</p>
+              </div>
+              <button class="btn btn-sm btn-secondary" id="btnNewBatch" type="button">
+                <span data-icon="plus"></span><span>جلسة جديدة</span>
+              </button>
+            </div>
+            <div class="session-pages" id="scanSessionPages"></div>
+            <p class="hint-line"><span data-icon="sparkles"></span><span>بعد التصوير يمكنك ضبط الزوايا يدويًا، ثم اختيار فلتر: أصلي، محسّن، رمادي، أو أبيض وأسود.</span></p>
+          </div>
+        </section>
+
+        <!-- ------------------------------ PHOTOS TAB ------------------------------ -->
+        <section class="phone-tab hidden" id="tabPhotos" role="tabpanel" aria-label="إرسال الصور">
+          <div class="photos-intro card">
+            <div class="photos-intro-icon"><span data-icon="images"></span></div>
+            <div>
+              <h2>إرسال صور من الهاتف إلى الحاسوب</h2>
+              <p>اختر الصور التي تريد إرسالها من معرض هاتفك، وستصل مباشرة إلى <b>«معرض الصور»</b> على الحاسوب.</p>
+            </div>
+          </div>
+
+          <div class="photos-pick card">
+            <input type="file" id="photoInput" accept="image/*" multiple class="sr-only" tabindex="-1">
+            <button class="btn btn-primary btn-lg btn-block" id="btnPickPhotos" type="button">
+              <span data-icon="plus"></span>
+              <span>اختيار صور من الهاتف</span>
+            </button>
+            <p class="hint-line"><span data-icon="shield"></span><span>لا يستطيع المتصفح قراءة معرض الصور تلقائيًا؛ أنت من يختار الصور. تبقى الصور داخل شبكتك المحلية ولا تُرسل إلى الإنترنت.</span></p>
+            <p class="hint-line"><span data-icon="info"></span><span>يمكنك اختيار عدة صور دفعة واحدة (حتى 60 ميغابايت للصورة الواحدة). تُرسل الصور واحدة تلو الأخرى مع إظهار نسبة التقدم.</span></p>
+          </div>
+
+          <div class="queue-head">
+            <h3>قائمة الإرسال</h3>
+            <div class="queue-head-side">
+              <span class="pill" id="queueSummary">لا توجد صور</span>
+              <button class="btn btn-sm btn-ghost hidden" id="btnClearQueue" type="button">مسح المكتملة</button>
+            </div>
+          </div>
+          <div class="upload-queue" id="uploadQueue"></div>
+
+          <div class="card empty-state queue-empty" id="queueEmpty">
+            <span class="empty-icon"><span data-icon="image"></span></span>
+            <h4>لم تختر أي صور بعد</h4>
+            <p>اضغط «اختيار صور من الهاتف» أعلاه، ثم حدّد الصور من معرض هاتفك.</p>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom navigation -->
+      <nav class="bottom-nav" aria-label="أقسام الهاتف">
+        <button class="bnav-btn is-active" type="button" data-phone-tab="camera" id="navCamera" aria-current="page">
+          <span class="bnav-icon" data-icon="video"></span>
+          <span>الكاميرا</span>
+        </button>
+        <button class="bnav-btn" type="button" data-phone-tab="scan" id="navScan">
+          <span class="bnav-icon" data-icon="scan"></span>
+          <span>المسح</span>
+          <span class="bnav-badge hidden" id="scanBadge">0</span>
+        </button>
+        <button class="bnav-btn" type="button" data-phone-tab="photos" id="navPhotos">
+          <span class="bnav-icon" data-icon="images"></span>
+          <span>الصور</span>
+          <span class="bnav-badge hidden" id="photosBadge">0</span>
+        </button>
+      </nav>
+    </section>
+  </div>
+
+  <!-- ============================== SCAN EDITOR ============================== -->
+  <section class="editor-overlay hidden" id="scanEditor" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+    <header class="editor-head">
+      <button class="btn btn-icon btn-sm btn-ghost" id="editorBack" type="button" title="رجوع" aria-label="رجوع">
+        <span data-icon="chevron-right"></span>
+      </button>
+      <div class="editor-head-text">
+        <h2 id="editorTitle">ضبط زوايا المستند</h2>
+        <p id="editorSubtitle">اسحب الدوائر الأربع إلى زوايا الورقة</p>
+      </div>
+      <span class="pill pill-accent" id="editorStepPill">الخطوة 1 من 2</span>
+    </header>
+
+    <!-- Étape 1 : recadrage -->
+    <div class="editor-step" id="cropStep">
+      <div class="crop-viewport" id="cropViewport">
+        <div class="crop-stage" id="cropStage">
+          <img id="cropImage" alt="صورة المستند الملتقطة" draggable="false">
+          <svg class="crop-svg" id="cropSvg" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+            <polygon id="cropPolygon" points=""></polygon>
+          </svg>
+          <button class="crop-handle" type="button" data-corner="0" aria-label="الزاوية العلوية اليسرى"></button>
+          <button class="crop-handle" type="button" data-corner="1" aria-label="الزاوية العلوية اليمنى"></button>
+          <button class="crop-handle" type="button" data-corner="2" aria-label="الزاوية السفلية اليمنى"></button>
+          <button class="crop-handle" type="button" data-corner="3" aria-label="الزاوية السفلية اليسرى"></button>
+        </div>
+      </div>
+      <div class="editor-tools">
+        <button class="tool-btn" id="btnAutoCrop" type="button"><span data-icon="scan"></span><span>اكتشاف تلقائي</span></button>
+        <button class="tool-btn" id="btnFullCrop" type="button"><span data-icon="crop"></span><span>كامل الصورة</span></button>
+        <button class="tool-btn" id="btnCropRotate" type="button"><span data-icon="rotate"></span><span>تدوير</span></button>
+        <button class="tool-btn" id="btnCropReset" type="button"><span data-icon="refresh"></span><span>إعادة ضبط</span></button>
+      </div>
+      <p class="editor-hint" id="cropHint">اسحب الزوايا لتطابق حواف المستند تمامًا، ثم اضغط «متابعة».</p>
+      <div class="editor-actions">
+        <button class="btn btn-secondary btn-lg" id="btnCropCancel" type="button">إلغاء</button>
+        <button class="btn btn-primary btn-lg" id="btnCropNext" type="button">
+          <span>متابعة إلى الفلتر</span>
+          <span data-icon="chevron-left"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Étape 2 : filtre + envoi -->
+    <div class="editor-step hidden" id="filterStep">
+      <div class="filter-viewport">
+        <img id="filterPreview" alt="معاينة المستند بعد المعالجة" draggable="false">
+      </div>
+      <div class="filter-chips" id="filterChips" role="radiogroup" aria-label="فلتر الصورة">
+        <button class="filter-chip is-active" type="button" role="radio" aria-checked="true" data-filter="original">
+          <span class="filter-swatch sw-original"></span><span>أصلي</span>
+        </button>
+        <button class="filter-chip" type="button" role="radio" aria-checked="false" data-filter="enhance">
+          <span class="filter-swatch sw-enhance"></span><span>محسّن</span>
+        </button>
+        <button class="filter-chip" type="button" role="radio" aria-checked="false" data-filter="gray">
+          <span class="filter-swatch sw-gray"></span><span>رمادي</span>
+        </button>
+        <button class="filter-chip" type="button" role="radio" aria-checked="false" data-filter="bw">
+          <span class="filter-swatch sw-bw"></span><span>أبيض وأسود</span>
+        </button>
+      </div>
+      <p class="editor-hint" id="filterHint">اختر الفلتر المناسب للمستند. تُطبَّق المعالجة الكاملة عند الإرسال.</p>
+      <p class="send-status hidden" id="sendStatus" role="status"></p>
+      <div class="editor-actions">
+        <button class="btn btn-secondary btn-lg" id="btnFilterBack" type="button">
+          <span data-icon="chevron-right"></span>
+          <span>رجوع</span>
+        </button>
+        <button class="btn btn-primary btn-lg" id="btnSendScan" type="button">
+          <span data-icon="upload"></span>
+          <span id="btnSendScanLabel">إرسال إلى الحاسوب</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="editor-busy hidden" id="editorBusy">
+      <span class="spinner big"></span>
+      <p id="editorBusyText">جارٍ معالجة الصورة...</p>
+    </div>
+  </section>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
+</body>
+</html>

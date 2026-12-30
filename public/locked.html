@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contrôle GSM — الدخول مطلوب</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    .locked-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+    .locked-card { max-width: 520px; padding: 34px; text-align: center; }
+    .locked-logo { width: 72px; height: 72px; margin: 0 auto 16px; border-radius: 22px; display: grid; place-items: center; background: linear-gradient(135deg, #5eead4, #22b8cf); color: #042f2e; box-shadow: 0 18px 40px -16px rgba(45, 212, 191, .6); }
+    .locked-card h1 { font-size: 1.45rem; margin-bottom: 8px; }
+    .locked-card p { color: var(--text-2); font-size: .94rem; margin-bottom: 12px; }
+    .locked-steps { text-align: right; margin: 18px 0 0; display: grid; gap: 10px; }
+    .locked-steps li { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--border); font-size: .88rem; color: var(--text-2); }
+    .locked-steps b { color: var(--text); font-weight: 600; }
+    .locked-num { width: 26px; height: 26px; flex: 0 0 auto; border-radius: 8px; background: var(--accent-soft); color: var(--accent-bright); display: grid; place-items: center; font-weight: 700; font-size: .8rem; }
+  </style>
+</head>
+<body>
+  <main class="locked-wrap">
+    <section class="card locked-card">
+      <div class="locked-logo">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="8" y="8" width="8" height="8" rx="1"/><path d="M10 11h4"/><path d="M10 14h3"/></svg>
+      </div>
+      <h1>هذه اللوحة محمية</h1>
+      <p>لوحة تحكم <b>Contrôle GSM</b> متاحة فقط من هذا الحاسوب عبر الرابط الآمن الذي ينشئه الخادم عند التشغيل.</p>
+      <ol class="locked-steps">
+        <li><span class="locked-num">1</span><span>شغّل الملف <b>start.bat</b> الموجود في مجلد المشروع.</span></li>
+        <li><span class="locked-num">2</span><span>سيفتح المتصفح تلقائيًا على الرابط الصحيح.</span></li>
+        <li><span class="locked-num">3</span><span>إذا كان الخادم يعمل مسبقًا، أعد تشغيل <b>start.bat</b> أو افتح الرابط الظاهر في نافذة الخادم.</span></li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

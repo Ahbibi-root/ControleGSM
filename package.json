@@ -1,0 +1,22 @@
+{
+  "name": "controle-gsm",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "منصّة محلية عبر الواي فاي: كاميرا وميكروفون الهاتف على الحاسوب، معرض صور، وماسح مستندات مع تصدير PDF.",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "start:no-open": "node server/server.js --no-open",
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "jspdf": "^3.0.3",
+    "qrcode": "^1.5.4",
+    "selfsigned": "^2.4.1",
+    "ws": "^8.18.3"
+  }
+}

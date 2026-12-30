@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contrôle GSM — لوحة التحكم</title>
+  <meta name="description" content="منصة محلية لمشاهدة كاميرا الهاتف، تسجيل صوته، استعراض صوره، واستعماله كماسح ضوئي على الحاسوب عبر نفس شبكة الواي فاي.">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <script src="/vendor/jspdf.umd.min.js"></script>
+  <script type="module" src="/js/dashboard.js"></script>
+</head>
+<body class="dash-body">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" class="icon"><use href="#i-doc-scan"></use></svg>
+        </div>
+        <div class="brand-text">
+          <h1>Contrôle GSM</h1>
+          <p>هاتفك كاميرا وميكروفون وماسح ضوئي ومعرض صور لحاسوبك — عبر شبكتك المحلية فقط</p>
+        </div>
+      </div>
+      <div class="topbar-side">
+        <span class="pill" id="wsStatus"><span class="spinner"></span> جارٍ الاتصال بالخادم...</span>
+        <span class="pill" id="lanPill" title="عنوان هذا الحاسوب على الشبكة المحلية">
+          <span data-icon="wifi"></span>
+          <span class="dir-ltr" id="lanAddress">—</span>
+        </span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- ============================== SIDEBAR ============================== -->
+      <aside class="sidebar">
+        <section class="card card-pad pair-card" id="pairCard">
+          <div class="panel-head">
+            <h2 class="panel-title"><span data-icon="qr"></span> ربط هاتف جديد</h2>
+            <span class="pill pill-accent" id="pairExpiry">صالِح 10:00</span>
+          </div>
+
+          <div class="qr-frame" id="qrFrame">
+            <img id="qrImage" alt="رمز QR لربط الهاتف" width="480" height="480">
+            <div class="qr-skeleton" id="qrSkeleton"><span class="spinner"></span></div>
+            <div class="qr-shade hidden" id="qrShade">
+              <span data-icon="refresh" data-icon-class="spin"></span>
+              <span>جارٍ تجديد الرمز...</span>
+            </div>
+          </div>
+
+          <p class="pair-help">افتح كاميرا هاتفك وامسح الرمز، أو افتح الرابط التالي في متصفح الهاتف. يجب أن يكون الهاتف والحاسوب على <b>نفس شبكة الواي فاي</b>.</p>
+
+          <div class="pair-link-row">
+            <span class="pair-link-icon" data-icon="link"></span>
+            <span class="pair-link dir-ltr" id="pairUrl">—</span>
+            <button class="btn btn-icon btn-sm btn-secondary" id="copyPairLink" type="button" title="نسخ الرابط" aria-label="نسخ رابط الربط">
+              <span data-icon="copy"></span>
+            </button>
+          </div>
+
+          <div class="pair-code-row">
+            <div class="pair-code-label">أو أدخل الرمز يدويًا في صفحة الهاتف:</div>
+            <div class="pair-code-box">
+              <span class="pair-code dir-ltr" id="pairCode">••••••</span>
+              <button class="btn btn-sm btn-secondary" id="regeneratePair" type="button" title="توليد رمز جديد">
+                <span data-icon="refresh"></span>
+                رمز جديد
+              </button>
+            </div>
+          </div>
+
+          <div class="tip-box">
+            <span data-icon="shield"></span>
+            <p>عند فتح الرابط على الهاتف أول مرة سيظهر تحذير أمان خاص بالشبكة المحلية: اختر <b>«متابعة»</b> ثم <b>«متقدم» ← «المتابعة إلى الموقع»</b>. لا تُدخل أي بيانات بنكية.</p>
+          </div>
+        </section>
+
+        <section class="card card-pad devices-card">
+          <div class="panel-head">
+            <h2 class="panel-title"><span data-icon="smartphone"></span> الهواتف المرتبطة</h2>
+            <span class="pill" id="deviceCount">0</span>
+          </div>
+          <div id="devicesList" class="devices-list"></div>
+        </section>
+      </aside>
+
+      <!-- ============================== WORKSPACE ============================== -->
+      <section class="workspace">
+        <div class="workspace-head">
+          <nav class="tabs" role="tablist" aria-label="أقسام المنصة">
+            <button class="tab is-active" type="button" role="tab" aria-selected="true" data-tab="live" id="tabLive">
+              <span data-icon="video"></span>
+              <span>الكاميرا والبث</span>
+            </button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-tab="scanner" id="tabScanner">
+              <span data-icon="scan"></span>
+              <span>الماسح الضوئي</span>
+              <span class="tab-badge hidden" id="scannerBadge">0</span>
+            </button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-tab="gallery" id="tabGallery">
+              <span data-icon="images"></span>
+              <span>معرض الصور</span>
+              <span class="tab-badge hidden" id="galleryBadge">0</span>
+            </button>
+          </nav>
+          <div class="active-device-chip" id="activeDeviceChip">
+            <span class="dot" id="activeDeviceDot"></span>
+            <span id="activeDeviceName">لم يتم اختيار هاتف</span>
+          </div>
+        </div>
+
+        <!-- ------------------------------ LIVE ------------------------------ -->
+        <div class="tab-panel" id="panel-live" role="tabpanel" aria-labelledby="tabLive">
+          <div class="player-card card">
+            <div class="stage" id="stage">
+              <video id="remoteVideo" autoplay playsinline muted></video>
+              <div class="stage-placeholder" id="stagePlaceholder"></div>
+
+              <div class="stage-topbar">
+                <div class="stage-badges">
+                  <span class="live-pill hidden" id="liveBadge"><span class="dot live"></span> بث مباشر</span>
+                  <span class="pill stage-pill hidden" id="audioOnlyPill"><span data-icon="mic"></span> صوت فقط</span>
+                  <span class="pill stage-pill hidden" id="scanModePill"><span data-icon="scan"></span> وضع المسح الضوئي</span>
+                </div>
+                <div class="stage-meta">
+                  <span class="stage-device-name" id="stageDeviceName"></span>
+                  <span class="pill stage-pill hidden" id="resolutionPill" dir="ltr"></span>
+                </div>
+              </div>
+
+              <div class="rec-overlays">
+                <span class="rec-chip rec-video hidden" id="videoRecChip"><span class="dot live"></span> تسجيل الفيديو <b class="dir-ltr" id="videoRecTime">00:00</b></span>
+                <span class="rec-chip rec-audio hidden" id="audioRecChip"><span class="dot live"></span> تسجيل الصوت <b class="dir-ltr" id="audioRecTime">00:00</b></span>
+              </div>
+
+              <div class="audio-only-viz hidden" id="audioViz" aria-hidden="true">
+                <div class="viz-orb"><span data-icon="mic"></span></div>
+                <div class="viz-bars" id="vizBars"></div>
+                <p>يتم الآن بث صوت الهاتف إلى الحاسوب</p>
+              </div>
+
+              <button class="stage-fs-btn" id="stageFullscreenBtn" type="button" title="ملء الشاشة" aria-label="ملء الشاشة">
+                <span data-icon="maximize"></span>
+              </button>
+            </div>
+
+            <div class="player-controls">
+              <div class="control-row">
+                <span class="control-label"><span data-icon="smartphone"></span> التحكم عن بُعد</span>
+                <div class="control-group">
+                  <button class="btn btn-sm btn-toggle" id="btnCamToggle" type="button" disabled>
+                    <span data-icon="camera"></span><span id="camToggleLabel">الكاميرا</span>
+                  </button>
+                  <button class="btn btn-sm btn-toggle" id="btnMicToggle" type="button" disabled>
+                    <span data-icon="mic"></span><span id="micToggleLabel">الميكروفون</span>
+                  </button>
+                  <button class="btn btn-sm" id="btnSwitchCam" type="button" disabled title="تبديل الكاميرا الأمامية/الخلفية">
+                    <span data-icon="switch"></span><span>تبديل الكاميرا</span>
+                  </button>
+                  <button class="btn btn-sm" id="btnTorch" type="button" disabled title="تشغيل/إطفاء فلاش الهاتف">
+                    <span data-icon="zap"></span><span id="torchLabel">الفلاش</span>
+                  </button>
+                  <label class="quality-field" title="دقة بث الكاميرا (تُطبَّق عند تشغيل الكاميرا)">
+                    <span>الدقة</span>
+                    <select id="qualitySelect" class="select select-sm" disabled>
+                      <option value="480p">480p</option>
+                      <option value="720p">720p</option>
+                      <option value="1080p" selected>1080p</option>
+                      <option value="max">أقصى دقة</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+
+              <div class="control-row record-row">
+                <div class="control-group audio-group">
+                  <button class="btn btn-icon btn-sm" id="btnMute" type="button" title="تشغيل / كتم صوت الهاتف على مكبر صوت الحاسوب" aria-label="تشغيل أو كتم الصوت">
+                    <span data-icon="volume-x"></span>
+                  </button>
+                  <input type="range" class="range" id="volumeRange" min="0" max="100" value="85" aria-label="مستوى صوت الهاتف على الحاسوب">
+                  <div class="level-meter" id="levelMeter" aria-hidden="true"></div>
+                  <span class="audio-label" id="audioPlayLabel">الصوت مكتوم</span>
+                </div>
+                <div class="control-group action-group">
+                  <button class="btn btn-sm btn-record" id="btnRecordVideo" type="button" disabled>
+                    <span data-icon="record"></span><span id="recordVideoLabel">تسجيل الفيديو</span>
+                  </button>
+                  <button class="btn btn-sm" id="btnSnapshot" type="button" disabled>
+                    <span data-icon="camera"></span><span>التقاط صورة</span>
+                  </button>
+                  <button class="btn btn-sm btn-record-audio" id="btnRecordAudio" type="button" disabled>
+                    <span data-icon="record"></span><span id="recordAudioLabel">تسجيل الصوت</span>
+                  </button>
+                </div>
+              </div>
+
+              <p class="record-hint" id="recordHint">
+                <span data-icon="info"></span>
+                <span>عند بدء التسجيل سيُطلب منك اختيار اسم ومكان الحفظ على الحاسوب (مثلًا: سطح المكتب أو المستندات). الصوت يُحفظ بصيغة <b>WAV</b> والفيديو بصيغة <b>WebM</b>.</span>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ------------------------------ SCANNER ------------------------------ -->
+        <div class="tab-panel hidden" id="panel-scanner" role="tabpanel" aria-labelledby="tabScanner">
+          <div class="scanner-toolbar card card-pad">
+            <div>
+              <h2 class="panel-title"><span data-icon="scan"></span> الماسح الضوئي</h2>
+              <p class="section-sub">صوّر مستندًا من هاتفك، وسيظهر هنا مباشرة بعد تصحيح المنظور وتحسين الصورة، جاهزًا للتنزيل أو التجميع في ملف PDF.</p>
+            </div>
+            <div class="scanner-summary">
+              <span class="pill pill-accent" id="scanSummary">0 صفحة</span>
+            </div>
+          </div>
+          <div id="scansList" class="scans-list"></div>
+        </div>
+
+        <!-- ------------------------------ GALLERY ------------------------------ -->
+        <div class="tab-panel hidden" id="panel-gallery" role="tabpanel" aria-labelledby="tabGallery">
+          <div class="gallery-toolbar card card-pad">
+            <div class="search-field">
+              <span data-icon="search"></span>
+              <input class="input" id="gallerySearch" type="search" placeholder="ابحث باسم الملف..." autocomplete="off">
+            </div>
+            <select class="select" id="galleryDeviceFilter" aria-label="تصفية حسب الهاتف">
+              <option value="">كل الهواتف</option>
+            </select>
+            <span class="pill" id="galleryCount">0 صورة</span>
+            <button class="btn btn-icon btn-secondary" id="galleryRefresh" type="button" title="تحديث المعرض" aria-label="تحديث المعرض">
+              <span data-icon="refresh"></span>
+            </button>
+          </div>
+          <div id="galleryGrid" class="gallery-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span><span data-icon="shield"></span> كل شيء يعمل داخل شبكتك المحلية: الفيديو والصوت يمرّان مباشرة من الهاتف إلى هذا الحاسوب، ولا يُرسلان إلى أي خادم خارجي.</span>
+    </footer>
+  </div>
+
+  <!-- Lightbox -->
+  <div class="modal-backdrop lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="معاينة الصورة">
+    <div class="lightbox-panel">
+      <button class="btn btn-icon btn-ghost lb-close" id="lightboxClose" type="button" aria-label="إغلاق المعاينة"><span data-icon="x"></span></button>
+      <button class="btn btn-icon lb-nav lb-prev" id="lightboxPrev" type="button" aria-label="الصورة السابقة"><span data-icon="chevron-right"></span></button>
+      <figure class="lb-figure">
+        <img id="lightboxImg" alt="">
+        <div class="lb-fallback hidden" id="lightboxFallback">
+          <span data-icon="file"></span>
+          <p>لا يستطيع المتصفح معاينة هذه الصيغة، لكن يمكنك تنزيل الملف وفتحه ببرنامج مناسب.</p>
+        </div>
+      </figure>
+      <button class="btn btn-icon lb-nav lb-next" id="lightboxNext" type="button" aria-label="الصورة التالية"><span data-icon="chevron-left"></span></button>
+      <div class="lb-footer">
+        <div class="lb-info">
+          <h3 id="lightboxName">—</h3>
+          <p id="lightboxMeta">—</p>
+        </div>
+        <div class="lb-actions">
+          <a class="btn btn-primary btn-sm" id="lightboxDownload" href="#" download><span data-icon="download"></span> تنزيل</a>
+          <button class="btn btn-danger btn-sm" id="lightboxDelete" type="button"><span data-icon="trash"></span> حذف</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm modal -->
+  <div class="modal-backdrop hidden" id="confirmModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal">
+      <div class="modal-icon" id="confirmIcon"><span data-icon="trash"></span></div>
+      <h3 id="confirmTitle">تأكيد الحذف</h3>
+      <p id="confirmMessage"></p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="confirmCancel" type="button">إلغاء</button>
+        <button class="btn btn-danger-solid" id="confirmOk" type="button">حذف</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
+</body>
+</html>
